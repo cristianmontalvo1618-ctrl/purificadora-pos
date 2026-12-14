@@ -265,6 +265,7 @@
       <div id="ticketImprimible" class="bg-slate-50 p-4 rounded-2xl text-left font-mono text-xs text-slate-700 space-y-1.5 border border-slate-200">
         <div class="text-center font-bold text-sm text-[#00838f]">ALEM Distribuidora</div>
         <div class="text-center text-[10px] text-slate-500">Comprobante de Venta</div>
+        <div id="ticketDetalleFolio" class="text-center text-[11px] font-bold text-slate-800 pt-0.5"></div>
         <div id="ticketDetalleFecha" class="text-center text-[10px] text-slate-400"></div>
         <div id="ticketDetalleCliente" class="text-xs text-slate-700 font-bold pt-1"></div>
         <div class="border-t border-dashed border-slate-300 my-2"></div>
@@ -347,6 +348,15 @@
 
     function esc(s) {
       return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    function generarFolioVenta() {
+      const ahora = new Date();
+      const yyyy = ahora.getFullYear();
+      const mm = String(ahora.getMonth() + 1).padStart(2, "0");
+      const dd = String(ahora.getDate()).padStart(2, "0");
+      const randomPart = Math.floor(1000 + Math.random() * 9000);
+      return `ALEM-${yyyy}${mm}${dd}-${randomPart}`;
     }
 
     function esTapa(producto) {
@@ -539,13 +549,11 @@
       esVarianteGuardada = esVariante;
 
       if (esVariante) {
-        // SI ES UNA VARIANTE YA GUARDADA EN EL ADMIN: Ocultamos selectores de tipo/color
         bloqueSelectores.classList.add("hidden");
         document.getElementById("tapaModalNombre").innerText = prod.nombre;
         document.getElementById("subtituloModalTapa").innerText = "Selecciona precio y presentación";
         document.getElementById("inputTapaPrecioPz").value = parseFloat(prod.precio).toFixed(2);
       } else {
-        // SI ES EL PRODUCTO MAESTRO: Mostramos selectores completos
         bloqueSelectores.classList.remove("hidden");
         document.getElementById("selectTapaTipo").value = "BNF";
         document.getElementById("selectTapaColor").value = "Amarilla";
@@ -616,11 +624,9 @@
       let colorVal = "N/A";
 
       if (esVarianteGuardada) {
-        // Si ya era variante guardada, usa su propio nombre y su ID directo
         itemNombreCompleto = tapaSeleccionadaTemp.nombre;
         varianteId = tapaSeleccionadaTemp.id;
       } else {
-        // Si era maestro, toma lo que eligió en los selectores
         const tipoTapa = document.getElementById("selectTapaTipo").value;
         const color = document.getElementById("selectTapaColor").value;
         itemNombreCompleto = `Tapa ${tipoTapa} (${color})`;
@@ -789,10 +795,12 @@
         return;
       }
 
+      const folio = generarFolioVenta();
       const clienteInput = document.getElementById("clienteNombre").value.trim();
       const fechaLimInput = document.getElementById("fechaLimite").value;
 
       const venta = {
+        folio: folio,
         fecha: new Date().toISOString(),
         items: carrito.map(i => ({
           id: i.id,
@@ -876,6 +884,7 @@
     }
 
     function prepararTicketModal(v) {
+      document.getElementById("ticketDetalleFolio").innerText = `Folio: ${v.folio || "S/N"}`;
       document.getElementById("ticketDetalleFecha").innerText = new Date(v.fecha).toLocaleString();
       document.getElementById("ticketDetalleCliente").innerText = `Cliente: ${v.cliente}`;
 
@@ -924,6 +933,7 @@
       const v = ultimaVentaDatos;
       let texto = `💧 *ALEM Distribuidora* 💧\n`;
       texto += `_Comprobante de Compra_ \n`;
+      texto += `🧾 *Folio:* ${v.folio || "S/N"}\n`;
       texto += `-----------------------------------\n`;
       texto += `👤 *Cliente:* ${v.cliente}\n`;
       texto += `📅 *Fecha:* ${new Date(v.fecha).toLocaleString()}\n`;
