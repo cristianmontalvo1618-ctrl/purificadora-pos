@@ -131,7 +131,6 @@
       <table class="w-full text-left border-collapse">
         <thead>
           <tr class="border-b text-xs text-slate-400 uppercase tracking-wider">
-            <th class="p-3">Folio</th>
             <th class="p-3">Fecha / Hora</th>
             <th class="p-3">Método</th>
             <th class="p-3">Productos / Descripción</th>
@@ -193,4 +192,308 @@
       <div id="alertaIcono" class="text-4xl">⚠️</div>
       <h3 id="alertaTitulo" class="font-bold text-lg text-slate-800">Atención</h3>
       <p id="alertaMensaje" class="text-sm text-slate-600"></p>
-      <button onclick="cerrarAlerta()" class="w-full bg-[#0
+      <button onclick="cerrarAlerta()" class="w-full bg-[#00838f] hover:bg-teal-700 text-white font-bold py-3 rounded-xl transition shadow">Aceptar</button>
+    </div>
+  </div>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyCrkP1I6pplC-Qk02QhPxSiXK-0ZkEwEkQ",
+      authDomain: "purificadorapos.firebaseapp.com",
+      projectId: "purificadorapos",
+      storageBucket: "purificadorapos.firebasestorage.app",
+      messagingSenderId: "484666109632",
+      appId: "1:484666109632:web:fb6698a3e11c19f6dec725"
+    };
+
+    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+    const auth = firebase.auth();
+
+    const ADMIN_EMAIL = "adminl@alem.com";
+
+    let ventasGlobales = [];
+    let productosMap = {};
+    let listeners = [];
+
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    function mostrarAlerta(mensaje, titulo = "Aviso importante", icono = "⚠️") {
+      document.getElementById("alertaTitulo").innerText = titulo;
+      document.getElementById("alertaMensaje").innerText = mensaje;
+      document.getElementById("alertaIcono").innerText = icono;
+      document.getElementById("modalAlerta").classList.remove("hidden");
+    }
+    function cerrarAlerta() { document.getElementById("modalAlerta").classList.add("hidden"); }
+
+    function mostrarConfirmacion(titulo, mensaje, onConfirmar) {
+      document.getElementById("confTitulo").innerText = titulo;
+      document.getElementById("confMensaje").innerText = mensaje;
+      document.getElementById("btnConfAccion").onclick = () => { cerrarModalConfirmacion(); onConfirmar(); };
+      document.getElementById("modalConfirmacion").classList.remove("hidden");
+    }
+    function cerrarModalConfirmacion() { document.getElementById("modalConfirmacion").classList.add("hidden"); }
+
+    function manejarErrorFirestore(err) {
+      console.error(err);
+      if (err && err.code === "permission-denied") {
+        mostrarAlerta("No tienes permiso para realizar esta acción.", "Acceso Denegado", "⛔");
+      } else {
+        mostrarAlerta("Ocurrió un error. Intenta de nuevo.", "Error", "❌");
+      }
+    }
+
+    function iniciarSesion(e) {
+      e.preventDefault();
+      const email = document.getElementById("adminEmailInput").value.trim();
+      const pass = document.getElementById("adminPassInput").value;
+      auth.signInWithEmailAndPassword(email, pass).catch(() => {
+        mostrarAlerta("Correo o contraseña incorrectos.", "Acceso Denegado", "❌");
+        document.getElementById("adminPassInput").value = "";
+      });
+    }
+
+    function cerrarSesion() { auth.signOut(); }
+
+    auth.onAuthStateChanged(user => {
+      detenerListeners();
+      if (user && user.email && user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
+        document.getElementById("modalLogin").classList.add("hidden");
+        iniciarListeners();
+      } else {
+        if (user) {
+          auth.signOut();
+          mostrarAlerta("Esta cuenta no tiene permisos de administrador.", "Acceso Denegado", "⛔");
+        }
+        limpiarPantalla();
+        document.getElementById("adminPassInput").value = "";
+        document.getElementById("modalLogin").classList.remove("hidden");
+      }
+    });
+
+    function limpiarPantalla() {
+      ["tablaInventario", "tablaCreditos", "tablaVentas"].forEach(id => document.getElementById(id).innerHTML = "");
+      ventasGlobales = [];
+      productosMap = {};
+    }
+
+    function detenerListeners() {
+      listeners.forEach(unsub => unsub());
+      listeners = [];
+    }
+
+    function iniciarListeners() {
+      // Inventario
+      listeners.push(db.collection("productos").onSnapshot(snap => {
+        const tbody = document.getElementById("tablaInventario");
+        tbody.innerHTML = "";
+        productosMap = {};
+        snap.forEach(doc => {
+          const p = doc.data();
+          productosMap[doc.id] = p.nombre;
+          tbody.innerHTML += `
+            <tr class="border-b border-slate-100 hover:bg-slate-50 transition">
+              <td class="p-3 text-sm font-mono">${esc(p.codigo)}</td>
+              <td class="p-3 font-semibold text-slate-700">${esc(p.nombre)}</td>
+              <td class="p-3 text-slate-500">${esc(p.categoria)}</td>
+              <td class="p-3 text-slate-700 font-bold">$${parseFloat(p.precio).toFixed(2)}</td>
+              <td class="p-3 font-bold ${p.stock < 5 ? 'text-rose-600' : 'text-emerald-600'}">${esc(p.stock)}</td>
+              <td class="p-3 text-center space-x-1">
+                <button onclick="abrirModalEditar('${doc.id}', '${esc(p.nombre)}', ${p.precio}, ${p.stock})" class="bg-teal-50 hover:bg-teal-100 text-teal-700 text-xs font-bold px-2.5 py-1.5 rounded-xl transition shadow-sm">
+                  ✏️ Editar Stock
+                </button>
+                <button onclick="eliminarProducto('${doc.id}')" class="bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold px-2.5 py-1.5 rounded-xl transition shadow-sm">
+                  🗑️ Eliminar
+                </button>
+              </td>
+            </tr>
+          `;
+        });
+      }, manejarErrorFirestore));
+
+      // Créditos
+      listeners.push(db.collection("ventas").where("metodoPago", "==", "Credito").onSnapshot(snap => {
+        const tbody = document.getElementById("tablaCreditos");
+        tbody.innerHTML = "";
+        snap.forEach(doc => {
+          const v = doc.data();
+          tbody.innerHTML += `
+            <tr class="border-b border-slate-100 hover:bg-slate-50 transition">
+              <td class="p-3 font-semibold text-slate-700">${esc(v.cliente || 'N/A')}</td>
+              <td class="p-3 font-bold text-amber-700">$${parseFloat(v.total).toFixed(2)}</td>
+              <td class="p-3 text-sm">${esc(v.fechaLimite || 'N/A')}</td>
+              <td class="p-3"><span class="px-2.5 py-1 rounded-full text-xs font-bold ${v.estado === 'Pagado' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${esc(v.estado)}</span></td>
+              <td class="p-3">
+                ${v.estado !== 'Pagado' ? `<button onclick="marcarPagado('${doc.id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-xl transition shadow-sm">Marcar Pagado</button>` : '---'}
+              </td>
+            </tr>
+          `;
+        });
+      }, manejarErrorFirestore));
+
+      // Historial de ventas
+      listeners.push(db.collection("ventas").onSnapshot(snap => {
+        const tbody = document.getElementById("tablaVentas");
+        tbody.innerHTML = "";
+        ventasGlobales = [];
+        snap.forEach(doc => {
+          const v = doc.data();
+          ventasGlobales.push(v);
+
+          let descProductos = "";
+          if (v.items && Array.isArray(v.items)) {
+            descProductos = v.items.map(i => `${i.cantPres}x ${i.nombre} (${i.presNombre})`).join(", ");
+          } else {
+            descProductos = "N/A";
+          }
+
+          tbody.innerHTML += `
+            <tr class="border-b border-slate-100 hover:bg-slate-50 transition">
+              <td class="p-3 text-sm text-slate-600">${new Date(v.fecha).toLocaleString()}</td>
+              <td class="p-3 text-sm font-medium">${esc(v.metodoPago)}</td>
+              <td class="p-3 text-xs text-slate-700 font-medium">${esc(descProductos)}</td>
+              <td class="p-3 font-bold text-slate-800">$${parseFloat(v.total).toFixed(2)}</td>
+              <td class="p-3 text-sm">${esc(v.estado)}</td>
+              <td class="p-3 text-sm text-slate-500">${esc(v.cliente || '---')}</td>
+            </tr>
+          `;
+        });
+      }, manejarErrorFirestore));
+    }
+
+    async function guardarProducto(e) {
+      e.preventDefault();
+      const p = {
+        codigo: document.getElementById("prodCodigo").value.trim(),
+        nombre: document.getElementById("prodNombre").value.trim(),
+        categoria: document.getElementById("prodCategoria").value.trim(),
+        precio: parseFloat(document.getElementById("prodPrecio").value),
+        stock: parseInt(document.getElementById("prodStock").value)
+      };
+      try {
+        await db.collection("productos").add(p);
+        document.getElementById("formProducto").reset();
+        mostrarAlerta("El producto se registró correctamente en el sistema.", "¡Producto Guardado!", "✅");
+      } catch (err) { manejarErrorFirestore(err); }
+    }
+
+    function abrirModalEditar(id, nombre, precio, stock) {
+      document.getElementById("editId").value = id;
+      document.getElementById("editNombre").value = nombre;
+      document.getElementById("editPrecio").value = precio;
+      document.getElementById("editStock").value = stock;
+      document.getElementById("modalEditar").classList.remove("hidden");
+    }
+
+    function cerrarModalEditar() {
+      document.getElementById("modalEditar").classList.add("hidden");
+    }
+
+    async function actualizarProductoAdmin(e) {
+      e.preventDefault();
+      const id = document.getElementById("editId").value;
+      const nombre = document.getElementById("editNombre").value.trim();
+      const precio = parseFloat(document.getElementById("editPrecio").value);
+      const stock = parseInt(document.getElementById("editStock").value);
+
+      try {
+        await db.collection("productos").doc(id).update({ nombre, precio, stock });
+        cerrarModalEditar();
+        mostrarAlerta("El stock y datos del producto se actualizaron correctamente.", "¡Actualizado!", "✅");
+      } catch (err) { manejarErrorFirestore(err); }
+    }
+
+    function eliminarProducto(id) {
+      const nombre = productosMap[id] || "este producto";
+      mostrarConfirmacion("Eliminar Producto", `¿Estás seguro de que deseas eliminar "${nombre}" del inventario?`, async () => {
+        try {
+          await db.collection("productos").doc(id).delete();
+          mostrarAlerta(`Se eliminó "${nombre}" correctamente.`, "Producto Eliminado", "🗑️");
+        } catch (err) { manejarErrorFirestore(err); }
+      });
+    }
+
+    async function marcarPagado(id) {
+      try {
+        await db.collection("ventas").doc(id).update({ estado: "Pagado" });
+        mostrarAlerta("El crédito fue registrado como pagado exitosamente.", "Crédito Actualizado", "💰");
+      } catch (err) { manejarErrorFirestore(err); }
+    }
+
+    function realizarCorteCaja() {
+      const hoy = new Date().toDateString();
+      const ventasHoy = ventasGlobales.filter(v => new Date(v.fecha).toDateString() === hoy);
+
+      if (ventasHoy.length === 0) {
+        mostrarAlerta("No hay ventas registradas el día de hoy para realizar el corte de caja.", "Sin Ventas Hoy", "📊");
+        return;
+      }
+
+      let totalEfectivo = 0, totalTransferencia = 0;
+      ventasHoy.forEach(v => {
+        if (v.metodoPago === "Efectivo") totalEfectivo += parseFloat(v.total);
+        if (v.metodoPago === "Transferencia") totalTransferencia += parseFloat(v.total);
+      });
+      const totalCaja = totalEfectivo + totalTransferencia;
+
+      const resumenMsg = `Efectivo en Caja: $${totalEfectivo.toFixed(2)} | Transferencias: $${totalTransferencia.toFixed(2)} | Total del Día: $${totalCaja.toFixed(2)}`;
+      mostrarAlerta(resumenMsg, `Corte de Caja (${new Date().toLocaleDateString()})`, "✂️");
+
+      generarCSV(ventasHoy, `Corte_Caja_${new Date().toISOString().slice(0,10)}.csv`);
+    }
+
+    function exportarExcelCompleto() {
+      if (ventasGlobales.length === 0) {
+        mostrarAlerta("No hay ventas registradas en el historial para exportar.", "Historial Vacío", "📂");
+        return;
+      }
+      generarCSV(ventasGlobales, `Historial_BaseDeDatos_Ventas_${new Date().toISOString().slice(0,10)}.csv`);
+    }
+
+    function csvSeguro(valor) {
+      let s = String(valor ?? "");
+      if (/^[=+\-@]/.test(s)) s = "'" + s;
+      return `"${s.replace(/"/g, '""')}"`;
+    }
+
+    function generarCSV(lista, nombreArchivo) {
+      let csv = "Fecha_Hora,Metodo_Pago,Productos_Descripcion,Total,Estado,Cliente\n";
+      lista.forEach(v => {
+        let descStr = "";
+        if (v.items && Array.isArray(v.items)) {
+          descStr = v.items.map(i => `${i.cantPres}x ${i.nombre} (${i.presNombre})`).join(" | ");
+        }
+        csv += [
+          csvSeguro(new Date(v.fecha).toLocaleString()),
+          csvSeguro(v.metodoPago),
+          csvSeguro(descStr),
+          csvSeguro(v.total),
+          csvSeguro(v.estado),
+          csvSeguro(v.cliente)
+        ].join(",") + "\n";
+      });
+
+      const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = nombreArchivo;
+      link.click();
+    }
+
+    function pedirConfirmacionLimpieza() {
+      mostrarConfirmacion("Limpiar Sistema", "⚠️ ¿Estás completamente seguro de borrar TODO el historial de ventas?\n\n(Esto no borra tus productos del inventario, solo las ventas.)", async () => {
+        try {
+          const snap = await db.collection("ventas").get();
+          const batch = db.batch();
+          snap.forEach(doc => batch.delete(doc.ref));
+          await batch.commit();
+          mostrarAlerta("El historial de ventas se ha limpiado por completo.", "¡Sistema Limpio!", "✨");
+        } catch (err) { manejarErrorFirestore(err); }
+      });
+    }
+  </script>
+</body>
+</html>
+
