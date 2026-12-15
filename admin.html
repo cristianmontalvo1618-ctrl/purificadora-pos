@@ -131,6 +131,7 @@
       <table class="w-full text-left border-collapse">
         <thead>
           <tr class="border-b text-xs text-slate-400 uppercase tracking-wider">
+            <th class="p-3">Folio</th>
             <th class="p-3">Fecha / Hora</th>
             <th class="p-3">Método</th>
             <th class="p-3">Productos / Descripción</th>
@@ -351,6 +352,7 @@
 
           tbody.innerHTML += `
             <tr class="border-b border-slate-100 hover:bg-slate-50 transition">
+              <td class="p-3 text-xs font-mono font-bold text-teal-800">${esc(v.folio || '---')}</td>
               <td class="p-3 text-sm text-slate-600">${new Date(v.fecha).toLocaleString()}</td>
               <td class="p-3 text-sm font-medium">${esc(v.metodoPago)}</td>
               <td class="p-3 text-xs text-slate-700 font-medium">${esc(descProductos)}</td>
@@ -459,13 +461,14 @@
     }
 
     function generarCSV(lista, nombreArchivo) {
-      let csv = "Fecha_Hora,Metodo_Pago,Productos_Descripcion,Total,Estado,Cliente\n";
+      let csv = "Folio,Fecha_Hora,Metodo_Pago,Productos_Descripcion,Total,Estado,Cliente\n";
       lista.forEach(v => {
         let descStr = "";
         if (v.items && Array.isArray(v.items)) {
           descStr = v.items.map(i => `${i.cantPres}x ${i.nombre} (${i.presNombre})`).join(" | ");
         }
         csv += [
+          csvSeguro(v.folio || "---"),
           csvSeguro(new Date(v.fecha).toLocaleString()),
           csvSeguro(v.metodoPago),
           csvSeguro(descStr),
@@ -496,4 +499,3 @@
   </script>
 </body>
 </html>
-
