@@ -62,7 +62,7 @@
     <section class="lg:col-span-2 flex flex-col gap-6">
       <div class="relative">
         <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-slate-400">🔍</span>
-        <input type="text" id="barcodeInput" oninput="filtrarProductos()" placeholder="Buscar tapa, filtro, garrafón, membrana o código..." class="w-full bg-white border-0 shadow-sm rounded-xl py-3.5 pl-11 pr-4 text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-600 text-sm" autofocus>
+        <input type="text" id="barcodeInput" oninput="filtrarProductos()" placeholder="Buscar tapa, sello, liner, cepillo, cartucho o código..." class="w-full bg-white border-0 shadow-sm rounded-xl py-3.5 pl-11 pr-4 text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-600 text-sm" autofocus>
       </div>
 
       <div id="gridProductos" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
@@ -124,7 +124,7 @@
 
   </main>
 
-  <!-- MODAL EXCLUSIVO PARA CONFIGURACIÓN DE TAPAS -->
+  <!-- MODAL EXCLUSIVO PARA CONFIGURACIÓN DE TAPAS (INTACTO) -->
   <div id="modalTapaConfig" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[75] flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-3.5 border border-slate-100">
       <div class="flex justify-between items-center border-b pb-3">
@@ -139,7 +139,6 @@
         <p class="text-[11px] text-teal-700 mt-0.5" id="subtituloModalTapa">Selecciona tipo, color, precio y presentación</p>
       </div>
 
-      <!-- ESTE BLOQUE DE TIPO Y COLOR SOLO APARECE SI ES EL PRODUCTO MAESTRO -->
       <div id="bloqueSelectoresMaestro" class="space-y-3.5">
         <div class="space-y-1">
           <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider">Tipo de Tapa:</label>
@@ -211,6 +210,52 @@
       <div class="grid grid-cols-2 gap-2 pt-1">
         <button onclick="cerrarModalTapa()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-2.5 rounded-xl text-xs transition">Cancelar</button>
         <button onclick="confirmarAgregarTapa()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-xs transition shadow">Añadir a Orden</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL MAESTRO PARA SELLOS, LINERS, CEPILLOS Y CARTUCHOS (POR PIEZA) -->
+  <div id="modalVariantePieza" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[75] flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-3.5 border border-slate-100">
+      <div class="flex justify-between items-center border-b pb-3">
+        <h3 class="font-bold text-lg text-slate-800" id="tituloModalPieza">
+          Venta por Pieza
+        </h3>
+        <button onclick="cerrarModalPieza()" class="text-slate-400 hover:text-slate-600 font-bold text-lg">✕</button>
+      </div>
+
+      <div class="bg-cyan-50 p-2.5 rounded-2xl text-center border border-cyan-100">
+        <h4 id="piezaModalNombre" class="font-bold text-cyan-950 text-sm"></h4>
+        <p class="text-[11px] text-cyan-700 mt-0.5" id="subtituloModalPieza">Selecciona opción, precio por pieza y cantidad</p>
+      </div>
+
+      <div id="bloqueSelectorPieza" class="space-y-1">
+        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider" id="labelSelectorPieza">Opción:</label>
+        <select id="selectOpcionPieza" class="w-full border border-slate-300 p-2.5 rounded-xl text-xs font-bold text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-cyan-600"></select>
+      </div>
+
+      <div class="space-y-1">
+        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider">Precio por Pieza ($):</label>
+        <input type="number" step="0.01" id="inputPrecioPieza" oninput="actualizarSubtotalPieza()" class="w-full border border-slate-300 p-2.5 rounded-xl text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-cyan-600">
+      </div>
+
+      <div class="space-y-1">
+        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider">Cantidad (Piezas):</label>
+        <div class="flex items-center gap-2">
+          <button onclick="cambiarCantPieza(-1)" class="bg-slate-200 hover:bg-slate-300 w-9 h-9 rounded-xl font-bold text-lg flex items-center justify-center">-</button>
+          <input type="number" id="inputCantPieza" value="1" min="1" oninput="actualizarSubtotalPieza()" class="flex-1 border border-slate-300 p-2 rounded-xl text-center text-base font-bold focus:outline-none focus:ring-2 focus:ring-cyan-600">
+          <button onclick="cambiarCantPieza(1)" class="bg-slate-200 hover:bg-slate-300 w-9 h-9 rounded-xl font-bold text-lg flex items-center justify-center">+</button>
+        </div>
+      </div>
+
+      <div class="bg-slate-50 p-3 rounded-xl flex justify-between items-center text-xs font-bold text-slate-700 border">
+        <span>Subtotal a Cobrar:</span>
+        <span id="piezaSubtotalCalc" class="text-base text-cyan-800 font-black">$0.00</span>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button onclick="cerrarModalPieza()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-2.5 rounded-xl text-xs transition">Cancelar</button>
+        <button onclick="confirmarAgregarPieza()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-xs transition shadow">Añadir a Orden</button>
       </div>
     </div>
   </div>
@@ -331,6 +376,67 @@
     const db = firebase.firestore();
     const auth = firebase.auth();
 
+    const CATALOGO_FAMILIAS = {
+      sello: {
+        titulo: "Venta de Sello Genérico",
+        label: "Sello Genérico:",
+        categoriaVariante: "Sellos (Variantes)",
+        prefijoCod: "SEL",
+        opciones: [
+          "Azul rey",
+          "Azul pitufo",
+          "Rosa",
+          "Rojo",
+          "Negro",
+          "Verde fluorescente",
+          "Verde rivera",
+          "Cristal",
+          "Naranja",
+          "Blanco",
+          "Aquacliva transparente",
+          "Aquacliva blanco",
+          "Inmaculada max rosa",
+          "Max blanco",
+          "Agua vida y oferta",
+          "Sello de oferta"
+        ],
+        formatearNombre: (op) => `Sello Genérico (${op})`
+      },
+      liner: {
+        titulo: "Venta de Liner",
+        label: "Medida de Liner:",
+        categoriaVariante: "Liners (Variantes)",
+        prefijoCod: "LIN",
+        opciones: ["28 mm", "49 mm", "52 mm", "56 mm", "58 mm", "63 mm"],
+        formatearNombre: (op) => `Liner ${op}`
+      },
+      cepillo: {
+        titulo: "Venta de Cepillo",
+        label: "Tipo de Cepillo:",
+        categoriaVariante: "Cepillos (Variantes)",
+        prefijoCod: "CEP",
+        opciones: ["Taladro", "Manual", "Asa", "Hombro"],
+        formatearNombre: (op) => `Cepillo ${op}`
+      },
+      cartucho: {
+        titulo: "Venta de Cartucho / Insumo",
+        label: "Tipo de Cartucho:",
+        categoriaVariante: "Cartuchos (Variantes)",
+        prefijoCod: "CAR",
+        opciones: [
+          "Cartucho plisado 2.5 x 10 x 5",
+          "Cartucho spum 2.5 x 10 x 5",
+          "Cartucho BB 10 plisado",
+          "Cartucho BB 10 spum",
+          "Cartucho BB 20 plisado",
+          "Cartucho BB 20 spum",
+          "Bulto de sal 20 kilos",
+          "Cartucho plisado 2.5 x 10 x 20"
+        ],
+        formatearNombre: (op) => op
+      }
+    };
+
     let productosCatalogo = [];
     let carrito = [];
     let metodoSeleccionado = "Efectivo";
@@ -343,6 +449,10 @@
     let tapaTipoPres = 'pieza';
     let tapaMultiplicador = 1;
     let tapaNombrePres = 'Pieza(s)';
+
+    let piezaSeleccionadaTemp = null;
+    let piezaFamiliaActual = null;
+    let piezaEsVarianteGuardada = false;
 
     const barcodeInput = document.getElementById("barcodeInput");
 
@@ -364,6 +474,21 @@
       const cat = (producto.categoria || '').toLowerCase();
       const nom = (producto.nombre || '').toLowerCase();
       return cat.includes('tapa') || nom.includes('tapa');
+    }
+
+    function detectarFamiliaPieza(producto) {
+      if (!producto) return null;
+      const cat = (producto.categoria || '').toLowerCase();
+      const nom = (producto.nombre || '').toLowerCase();
+      if (cat.includes('sello') || nom.includes('sello')) return 'sello';
+      if (cat.includes('liner') || nom.includes('liner')) return 'liner';
+      if (cat.includes('cepillo') || nom.includes('cepillo')) return 'cepillo';
+      if (cat.includes('cartucho') || nom.includes('cartucho')) return 'cartucho';
+      return null;
+    }
+
+    function esVarianteGuardadaCat(producto) {
+      return Boolean(producto && producto.categoria && producto.categoria.toLowerCase().includes("variante"));
     }
 
     function mostrarAlerta(mensaje, titulo = "Aviso importante", icono = "⚠️") {
@@ -440,9 +565,9 @@
 
     function getBadgeColorClass(categoria) {
       const cat = (categoria || '').toLowerCase();
-      if (cat.includes('filtro')) return 'bg-emerald-100 text-emerald-700';
-      if (cat.includes('envase') || cat.includes('garraf') || cat.includes('tapa')) return 'bg-cyan-100 text-cyan-700';
-      if (cat.includes('insumo') || cat.includes('sal')) return 'bg-indigo-100 text-indigo-700';
+      if (cat.includes('filtro') || cat.includes('cartucho')) return 'bg-emerald-100 text-emerald-700';
+      if (cat.includes('envase') || cat.includes('garraf') || cat.includes('tapa') || cat.includes('sello') || cat.includes('liner')) return 'bg-cyan-100 text-cyan-700';
+      if (cat.includes('cepillo') || cat.includes('insumo') || cat.includes('sal')) return 'bg-indigo-100 text-indigo-700';
       if (cat.includes('equipo') || cat.includes('membrana')) return 'bg-purple-100 text-purple-700';
       return 'bg-slate-100 text-slate-600';
     }
@@ -459,8 +584,10 @@
       lista.forEach(p => {
         const colorBadge = getBadgeColorClass(p.categoria);
         const esTapaProducto = esTapa(p);
-        const esVarianteTapa = p.categoria && p.categoria.toLowerCase().includes("variante");
-        const stockMostrado = esTapaProducto && !esVarianteTapa ? 'Variable' : p.stock;
+        const familiaPieza = detectarFamiliaPieza(p);
+        const esVariante = esVarianteGuardadaCat(p);
+        const usaConfig = esTapaProducto || Boolean(familiaPieza);
+        const stockMostrado = usaConfig && !esVariante ? 'Variable' : p.stock;
 
         grid.innerHTML += `
           <div onclick="procesarSeleccionProducto('${p.id}')" class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 flex flex-col justify-between hover:shadow-md transition cursor-pointer group">
@@ -474,7 +601,7 @@
             <div class="flex justify-between items-center mt-4">
               <span class="text-lg font-black text-[#00838f]">$${parseFloat(p.precio).toFixed(2)} <span class="text-[10px] text-slate-400 font-normal">c/u</span></span>
               <button onclick="event.stopPropagation(); procesarSeleccionProducto('${p.id}')" class="bg-slate-100 group-hover:bg-teal-600 group-hover:text-white text-slate-600 px-3 py-1.5 rounded-lg flex items-center gap-1 font-bold text-xs transition shadow-sm">
-                ${esTapaProducto ? 'Configurar' : '+ Añadir'}
+                ${usaConfig ? 'Configurar' : '+ Añadir'}
               </button>
             </div>
           </div>
@@ -513,12 +640,17 @@
       if (esTapa(prod)) {
         abrirModalTapa(prod);
       } else {
-        agregarProductoRegular(prod);
+        const familia = detectarFamiliaPieza(prod);
+        if (familia) {
+          abrirModalPieza(prod, familia);
+        } else {
+          agregarProductoRegular(prod);
+        }
       }
     }
 
     function agregarProductoRegular(prod) {
-      const idx = carrito.findIndex(i => i.id === prod.id && !i.esTapa);
+      const idx = carrito.findIndex(i => i.id === prod.id && !i.esTapa && !i.esVariantePieza);
       if (idx > -1) {
         carrito[idx].cantPres++;
         carrito[idx].cantPiezasReales++;
@@ -530,6 +662,7 @@
           nombre: prod.nombre,
           precioBase: parseFloat(prod.precio),
           esTapa: false,
+          esVariantePieza: false,
           presNombre: 'Pieza(s)',
           cantPres: 1,
           cantPiezasReales: 1,
@@ -539,13 +672,14 @@
       renderizarCarrito();
     }
 
+    // --- TAPAS (INTACTO) ---
     function abrirModalTapa(prod) {
       tapaSeleccionadaTemp = prod;
       setTapaPresentacion('pieza', 1, 'Pieza(s)');
       document.getElementById("inputCantTapa").value = 1;
 
       const bloqueSelectores = document.getElementById("bloqueSelectoresMaestro");
-      const esVariante = prod.categoria && prod.categoria.toLowerCase().includes("variante");
+      const esVariante = esVarianteGuardadaCat(prod);
       esVarianteGuardada = esVariante;
 
       if (esVariante) {
@@ -651,6 +785,7 @@
           color: colorVal,
           precioBase: precioPzEditable,
           esTapa: true,
+          esVariantePieza: false,
           tapaTipoPres: tapaTipoPres,
           presNombre: tapaNombrePres,
           cantPres: cantPres,
@@ -661,6 +796,113 @@
       }
 
       cerrarModalTapa();
+      renderizarCarrito();
+    }
+
+    // --- SELLOS, LINERS, CEPILLOS Y CARTUCHOS (POR PIEZA) ---
+    function abrirModalPieza(prod, familiaKey) {
+      const cfg = CATALOGO_FAMILIAS[familiaKey];
+      if (!cfg) {
+        agregarProductoRegular(prod);
+        return;
+      }
+
+      piezaSeleccionadaTemp = prod;
+      piezaFamiliaActual = familiaKey;
+      piezaEsVarianteGuardada = esVarianteGuardadaCat(prod);
+
+      document.getElementById("tituloModalPieza").innerText = cfg.titulo;
+      document.getElementById("piezaModalNombre").innerText = prod.nombre;
+      document.getElementById("inputPrecioPieza").value = parseFloat(prod.precio || 0).toFixed(2);
+      document.getElementById("inputCantPieza").value = 1;
+
+      const bloqueSelector = document.getElementById("bloqueSelectorPieza");
+      const selectEl = document.getElementById("selectOpcionPieza");
+
+      if (piezaEsVarianteGuardada) {
+        bloqueSelector.classList.add("hidden");
+        document.getElementById("subtituloModalPieza").innerText = "Variante registrada: ajusta precio por pieza y cantidad";
+      } else {
+        bloqueSelector.classList.remove("hidden");
+        document.getElementById("labelSelectorPieza").innerText = cfg.label;
+        document.getElementById("subtituloModalPieza").innerText = "Selecciona opción, precio por pieza y cantidad";
+        selectEl.innerHTML = cfg.opciones.map(op => `<option value="${esc(op)}">${esc(op)}</option>`).join("");
+      }
+
+      actualizarSubtotalPieza();
+      document.getElementById("modalVariantePieza").classList.remove("hidden");
+    }
+
+    function cerrarModalPieza() {
+      document.getElementById("modalVariantePieza").classList.add("hidden");
+      piezaSeleccionadaTemp = null;
+      piezaFamiliaActual = null;
+      focarScanner();
+    }
+
+    function cambiarCantPieza(delta) {
+      const input = document.getElementById("inputCantPieza");
+      let val = parseInt(input.value) || 1;
+      val += delta;
+      if (val < 1) val = 1;
+      input.value = val;
+      actualizarSubtotalPieza();
+    }
+
+    function actualizarSubtotalPieza() {
+      if (!piezaSeleccionadaTemp) return;
+      const precioPz = parseFloat(document.getElementById("inputPrecioPieza").value) || 0;
+      const cant = parseInt(document.getElementById("inputCantPieza").value) || 1;
+      document.getElementById("piezaSubtotalCalc").innerText = `$${(precioPz * cant).toFixed(2)}`;
+    }
+
+    function confirmarAgregarPieza() {
+      if (!piezaSeleccionadaTemp || !piezaFamiliaActual) return;
+      const cfg = CATALOGO_FAMILIAS[piezaFamiliaActual];
+      const precioPz = parseFloat(document.getElementById("inputPrecioPieza").value) || 0;
+      const cant = parseInt(document.getElementById("inputCantPieza").value) || 1;
+      const subtotal = precioPz * cant;
+
+      let nombreItem = "";
+      let varianteId = "";
+      let opcionElegida = "N/A";
+
+      if (piezaEsVarianteGuardada) {
+        nombreItem = piezaSeleccionadaTemp.nombre;
+        varianteId = piezaSeleccionadaTemp.id;
+      } else {
+        opcionElegida = document.getElementById("selectOpcionPieza").value;
+        nombreItem = cfg.formatearNombre(opcionElegida);
+        varianteId = `${piezaSeleccionadaTemp.id}_${opcionElegida}`.replace(/\s+/g, '_').toLowerCase();
+      }
+
+      const existingIndex = carrito.findIndex(i => i.varianteId === varianteId && i.precioBase === precioPz);
+      if (existingIndex > -1) {
+        carrito[existingIndex].cantPres += cant;
+        carrito[existingIndex].cantPiezasReales += cant;
+        carrito[existingIndex].subtotal += subtotal;
+      } else {
+        carrito.push({
+          id: piezaSeleccionadaTemp.id,
+          varianteId: varianteId,
+          codigo: piezaSeleccionadaTemp.codigo,
+          nombre: nombreItem,
+          precioBase: precioPz,
+          esTapa: false,
+          esVariantePieza: true,
+          familiaPieza: piezaFamiliaActual,
+          categoriaVariante: cfg.categoriaVariante,
+          prefijoCod: cfg.prefijoCod,
+          opcionPieza: opcionElegida,
+          presNombre: 'Pieza(s)',
+          cantPres: cant,
+          cantPiezasReales: cant,
+          subtotal: subtotal,
+          categoria: piezaSeleccionadaTemp.categoria || cfg.categoriaVariante
+        });
+      }
+
+      cerrarModalPieza();
       renderizarCarrito();
     }
 
@@ -809,8 +1051,10 @@
           nombre: i.nombre,
           precioBase: i.precioBase,
           esTapa: i.esTapa || false,
+          esVariantePieza: i.esVariantePieza || false,
           tipoTapa: i.tipoTapa || 'N/A',
           color: i.color || 'N/A',
+          opcionPieza: i.opcionPieza || 'N/A',
           presNombre: i.presNombre,
           cantPres: i.cantPres,
           cantPiezasReales: i.cantPiezasReales,
@@ -835,12 +1079,12 @@
       try {
         const batch = db.batch();
         batch.set(db.collection("ventas").doc(), venta);
-        
+
         for (const item of carrito) {
           if (item.esTapa && item.varianteId) {
             const varRef = db.collection("productos").doc(item.varianteId);
             const varDoc = await varRef.get();
-            
+
             if (varDoc.exists) {
               batch.update(varRef, {
                 stock: firebase.firestore.FieldValue.increment(-item.cantPiezasReales)
@@ -850,6 +1094,24 @@
                 codigo: item.codigo + "-" + item.tipoTapa.substring(0,3).toUpperCase() + "-" + item.color.substring(0,3).toUpperCase(),
                 nombre: item.nombre,
                 categoria: "Tapas (Variantes)",
+                precio: item.precioBase,
+                stock: -item.cantPiezasReales
+              });
+            }
+          } else if (item.esVariantePieza && item.varianteId) {
+            const varRef = db.collection("productos").doc(item.varianteId);
+            const varDoc = await varRef.get();
+
+            if (varDoc.exists) {
+              batch.update(varRef, {
+                stock: firebase.firestore.FieldValue.increment(-item.cantPiezasReales)
+              });
+            } else {
+              const tag = (item.opcionPieza || "VAR").replace(/[^a-zA-Z0-9]/g, "").substring(0, 6).toUpperCase() || "VAR";
+              batch.set(varRef, {
+                codigo: `${item.codigo}-${item.prefijoCod || "VAR"}-${tag}`,
+                nombre: item.nombre,
+                categoria: item.categoriaVariante || "Variantes",
                 precio: item.precioBase,
                 stock: -item.cantPiezasReales
               });
