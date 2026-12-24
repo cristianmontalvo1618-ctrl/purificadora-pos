@@ -491,6 +491,11 @@
       return Boolean(producto && producto.categoria && producto.categoria.toLowerCase().includes("variante"));
     }
 
+    function esProductoMaestro(producto) {
+      const usaConfig = esTapa(producto) || Boolean(detectarFamiliaPieza(producto));
+      return usaConfig && !esVarianteGuardadaCat(producto);
+    }
+
     function mostrarAlerta(mensaje, titulo = "Aviso importante", icono = "⚠️") {
       document.getElementById("alertaTitulo").innerText = titulo;
       document.getElementById("alertaMensaje").innerText = mensaje;
@@ -581,27 +586,46 @@
         return;
       }
 
-      lista.forEach(p => {
+      // Poner primero las tarjetas maestras para ubicarlas al instante
+      const listaOrdenada = [...lista].sort((a, b) => Number(esProductoMaestro(b)) - Number(esProductoMaestro(a)));
+
+      listaOrdenada.forEach(p => {
         const colorBadge = getBadgeColorClass(p.categoria);
         const esTapaProducto = esTapa(p);
         const familiaPieza = detectarFamiliaPieza(p);
         const esVariante = esVarianteGuardadaCat(p);
         const usaConfig = esTapaProducto || Boolean(familiaPieza);
-        const stockMostrado = usaConfig && !esVariante ? 'Variable' : p.stock;
+        const esMaestro = usaConfig && !esVariante;
+        const stockMostrado = esMaestro ? 'Variable' : p.stock;
+
+        const cardStyle = esMaestro
+          ? "bg-gradient-to-br from-amber-50 via-amber-50/70 to-orange-50/70 border-2 border-amber-400 ring-1 ring-amber-200/60"
+          : "bg-white border border-slate-100";
+
+        const badgeMaestroHtml = esMaestro
+          ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-amber-500 text-white shadow-sm mb-2">⭐ MAESTRO · Varios tipos</span>`
+          : "";
+
+        const btnStyle = esMaestro
+          ? "bg-amber-600 hover:bg-amber-700 text-white px-3.5 py-1.5 rounded-lg flex items-center gap-1 font-bold text-xs transition shadow"
+          : "bg-slate-100 group-hover:bg-teal-600 group-hover:text-white text-slate-600 px-3 py-1.5 rounded-lg flex items-center gap-1 font-bold text-xs transition shadow-sm";
 
         grid.innerHTML += `
-          <div onclick="procesarSeleccionProducto('${p.id}')" class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 flex flex-col justify-between hover:shadow-md transition cursor-pointer group">
+          <div onclick="procesarSeleccionProducto('${p.id}')" class="${cardStyle} rounded-2xl p-5 shadow-sm flex flex-col justify-between hover:shadow-md transition cursor-pointer group">
             <div>
-              <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold ${colorBadge} mb-2">
-                ${esc(p.categoria || 'General')}
-              </span>
-              <h3 class="font-bold text-slate-800 text-base group-hover:text-teal-700 transition">${esc(p.nombre)}</h3>
-              <p class="text-xs text-slate-400 font-mono mt-0.5">Cod: ${esc(p.codigo)} | Stock: ${stockMostrado}</p>
+              <div class="flex flex-wrap items-center gap-1.5">
+                ${badgeMaestroHtml}
+                <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold ${colorBadge} mb-2">
+                  ${esc(p.categoria || 'General')}
+                </span>
+              </div>
+              <h3 class="font-bold ${esMaestro ? 'text-amber-950' : 'text-slate-800'} text-base group-hover:text-teal-700 transition">${esc(p.nombre)}</h3>
+              <p class="text-xs ${esMaestro ? 'text-amber-800/80' : 'text-slate-400'} font-mono mt-0.5">Cod: ${esc(p.codigo)} | Stock: ${stockMostrado}</p>
             </div>
             <div class="flex justify-between items-center mt-4">
-              <span class="text-lg font-black text-[#00838f]">$${parseFloat(p.precio).toFixed(2)} <span class="text-[10px] text-slate-400 font-normal">c/u</span></span>
-              <button onclick="event.stopPropagation(); procesarSeleccionProducto('${p.id}')" class="bg-slate-100 group-hover:bg-teal-600 group-hover:text-white text-slate-600 px-3 py-1.5 rounded-lg flex items-center gap-1 font-bold text-xs transition shadow-sm">
-                ${usaConfig ? 'Configurar' : '+ Añadir'}
+              <span class="text-lg font-black ${esMaestro ? 'text-amber-800' : 'text-[#00838f]'}">$${parseFloat(p.precio).toFixed(2)} <span class="text-[10px] ${esMaestro ? 'text-amber-700/80' : 'text-slate-400'} font-normal">c/u</span></span>
+              <button onclick="event.stopPropagation(); procesarSeleccionProducto('${p.id}')" class="${btnStyle}">
+                ${esMaestro ? '⚙️ Elegir opción' : (usaConfig ? 'Configurar' : '+ Añadir')}
               </button>
             </div>
           </div>
