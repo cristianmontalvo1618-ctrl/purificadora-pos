@@ -122,6 +122,9 @@
           <button onclick="realizarCorteCaja()" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm px-4 py-3 rounded-xl transition shadow flex items-center gap-2">
             <span>✂️</span> Realizar corte de caja por día & Exportar
           </button>
+          <button onclick="realizarCorteCajaMes()" class="bg-teal-700 hover:bg-teal-800 text-white font-bold text-sm px-4 py-3 rounded-xl transition shadow flex items-center gap-2">
+            <span>🗓️</span> Realizar corte de caja por mes & Exportar
+          </button>
           <button onclick="exportarExcelCompleto()" class="bg-slate-700 hover:bg-slate-800 text-white font-bold text-sm px-4 py-3 rounded-xl transition shadow flex items-center gap-2">
             <span>📥</span> Exportar Todo a Excel
           </button>
@@ -444,6 +447,35 @@
       mostrarAlerta(resumenMsg, `Corte de Caja (${new Date().toLocaleDateString()})`, "✂️");
 
       generarCSV(ventasHoy, `Corte_Caja_${new Date().toISOString().slice(0,10)}.csv`);
+    }
+
+    function realizarCorteCajaMes() {
+      const ahora = new Date();
+      const mesActual = ahora.getMonth();
+      const anioActual = ahora.getFullYear();
+
+      const ventasMes = ventasGlobales.filter(v => {
+        const f = new Date(v.fecha);
+        return f.getMonth() === mesActual && f.getFullYear() === anioActual;
+      });
+
+      if (ventasMes.length === 0) {
+        mostrarAlerta("No hay ventas registradas en el mes actual para realizar el corte de caja.", "Sin Ventas Este Mes", "🗓️");
+        return;
+      }
+
+      let totalEfectivo = 0, totalTransferencia = 0;
+      ventasMes.forEach(v => {
+        if (v.metodoPago === "Efectivo") totalEfectivo += parseFloat(v.total);
+        if (v.metodoPago === "Transferencia") totalTransferencia += parseFloat(v.total);
+      });
+      const totalCaja = totalEfectivo + totalTransferencia;
+      const etiquetaMes = `${String(mesActual + 1).padStart(2, "0")}/${anioActual}`;
+
+      const resumenMsg = `Efectivo en Caja: $${totalEfectivo.toFixed(2)} | Transferencias: $${totalTransferencia.toFixed(2)} | Total del Mes: $${totalCaja.toFixed(2)}`;
+      mostrarAlerta(resumenMsg, `Corte de Caja Mensual (${etiquetaMes})`, "🗓️");
+
+      generarCSV(ventasMes, `Corte_Caja_Mes_${anioActual}-${String(mesActual + 1).padStart(2, "0")}.csv`);
     }
 
     function exportarExcelCompleto() {
